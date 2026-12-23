@@ -272,6 +272,84 @@ $("waOrderBtn").onclick = () => {
 </script>
 </body>
 </html>
+ryText}`,
+    total: `${d.totalPrice} دج`
+  };
+
+  const discordBody = {
+    username: "Luxe Bébé Orders",
+    embeds: [{
+      title: "طلب جديد - Luxe Bébé",
+      color: 0xd4af37,
+      fields: [
+        { name: "الزبون", value: d.name || "-", inline: true },
+        { name: "الهاتف", value: d.phone || "-", inline: true },
+        { name: "المجموع", value: `${d.totalPrice} دج`, inline: true },
+        { name: "الاسم المطرز", value: d.baby || "-", inline: true },
+        { name: "لون الخيط", value: d.color || "-", inline: true },
+        { name: "التوصيل", value: d.deliveryText || "-", inline: true },
+        { name: "الولاية", value: d.wilayaText || "-", inline: true },
+        { name: "العنوان", value: d.address || "-", inline: false },
+        { name: "الوصف", value: d.desc || "-", inline: false }
+      ],
+      timestamp: new Date().toISOString()
+    }]
+  };
+
+  try {
+    const discordRes = await fetch(DISCORD_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(discordBody)
+    });
+    if (!discordRes.ok) {
+      throw new Error(`Discord HTTP ${discordRes.status}`);
+    }
+
+    if (SCRIPT_URL) {
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).catch(err => console.warn("Sheet backup failed:", err));
+    }
+
+    $("orderForm").reset();
+    setColor("ذهبي");
+    update();
+    showStatus("ok", "تم إرسال طلبك إلى Discord بنجاح!");
+  } catch (err) {
+    console.error(err);
+    showStatus("err", "تعذر إرسال الطلب، جرّب زر واتساب.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "تأكيد طلب";
+  }
+};
+
+$("waOrderBtn").onclick = () => {
+  const d = getOrderData();
+  if (!d) return;
+
+  const msg = [
+    "طلب جديد - Luxe Bébé",
+    `الاسم المطرز: ${d.baby}`,
+    `لون الخيط: ${d.color}`,
+    `الوصف: ${d.desc}`,
+    `الزبون: ${d.name}`,
+    `الهاتف: ${d.phone}`,
+    `الولاية: ${d.wilayaText}`,
+    `التوصيل: ${d.deliveryText}`,
+    `العنوان: ${d.address}`,
+    `المجموع: ${d.totalPrice} دج`
+  ].join("\n");
+
+  window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+</script>
+</body>
+</html>
  };
 
     
