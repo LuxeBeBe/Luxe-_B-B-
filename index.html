@@ -98,7 +98,7 @@ dialog img{width:100%;max-height:75vh;object-fit:contain}
 
 <script>
 const PRICE = 4000, PHONE = "213674435245";
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz10Jol19X8chpD7gDzjP5NyrztaJvrNQtjQVWdFXIcZPz3MbwcGz1VWyNo2Cn2_InUwA/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDZH8UYzEneYLONI3pibg7bFtK5W6gCrrDMrq1r0IXNSPIZwyo-fRXcp8TJU-pLQu_og/exec";
 const RATES = {north:{home:600,office:400}, south:{home:950,office:650}, far:{home:1300,office:900}};
 const FAR = [1,11,33,37,50,53,54,56];
 const SOUTH = [3,7,8,17,30,32,39,45,47,49,51,52,55,57,58];
@@ -184,6 +184,10 @@ $("orderForm").onsubmit = async e => {
   const payload = {
     date: new Date().toISOString(),
     customerName: d.name,
+    embroideredName: d.baby,
+    threadColor: d.color,
+    description: d.desc,
+    delivery: d.deliveryText,
     phone: d.phone,
     city: d.wilayaText,
     address: d.address,
@@ -201,6 +205,39 @@ $("orderForm").onsubmit = async e => {
     $("orderForm").reset();
     setColor("ذهبي");
     update();
+    showStatus("ok", "تم تسجيل طلبك في الجدول بنجاح!");
+  } catch (err) {
+    console.error(err);
+    showStatus("err", "تعذر إرسال الطلب للجدول، جرّب زر واتساب.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "تأكيد طلب";
+  }
+};
+
+$("waOrderBtn").onclick = () => {
+  const d = getOrderData();
+  if (!d) return;
+
+  const msg = [
+    "طلب جديد - Luxe Bébé",
+    `الاسم المطرز: ${d.baby}`,
+    `لون الخيط: ${d.color}`,
+    `الوصف: ${d.desc}`,
+    `الزبون: ${d.name}`,
+    `الهاتف: ${d.phone}`,
+    `الولاية: ${d.wilayaText}`,
+    `التوصيل: ${d.deliveryText}`,
+    `العنوان: ${d.address}`,
+    `المجموع: ${d.totalPrice} دج`
+  ].join("\n");
+
+  window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+</script>
+</body>
+</html>
+te();
     showStatus("ok", "تم تسجيل طلبك في الجدول بنجاح!");
   } catch (err) {
     console.error(err);
