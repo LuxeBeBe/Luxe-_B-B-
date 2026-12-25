@@ -303,6 +303,130 @@ $("waOrderBtn").onclick = () => {
 </script>
 </body>
 </html>
+ totalPrice = PRICE + s;
+  return {
+    baby: v("baby"),
+    color: v("color"),
+    desc: v("desc") || "بدون",
+    name: v("name"),
+    phone: v("phone"),
+    wilayaText,
+    deliveryText,
+    address: v("address"),
+    files,
+    totalPrice
+  };
+}
+
+$("orderForm").onsubmit = async e => {
+  e.preventDefault();
+  const d = getOrderData();
+  if (!d) return;
+
+  const btn = $("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري إرسال الطلب...";
+  showStatus("ok", "يتم إرسال طلبك...");
+
+  const payload = {
+    date: new Date().toISOString(),
+    customerName: d.name,
+    embroideredName: d.baby,
+    threadColor: d.color,
+    description: d.desc,
+    delivery: d.deliveryText,
+    phone: d.phone,
+    city: d.wilayaText,
+    address: d.address,
+    filesCount: d.files.length,
+    items: `الاسم المطرز: ${d.baby} | لون الخيط: ${d.color} | الوصف: ${d.desc} | التوصيل: ${d.deliveryText}`,
+    total: `${d.totalPrice} دج`
+  };
+
+  const discordBody = {
+    username: "Luxe Bébé Orders",
+    embeds: [{
+      title: "طلب جديد - Luxe Bébé",
+      color: 0xd4af37,
+      fields: [
+        { name: "الزبون", value: d.name || "-", inline: true },
+        { name: "الهاتف", value: d.phone || "-", inline: true },
+        { name: "المجموع", value: `${d.totalPrice} دج`, inline: true },
+        { name: "الاسم المطرز", value: d.baby || "-", inline: true },
+        { name: "لون الخيط", value: d.color || "-", inline: true },
+        { name: "التوصيل", value: d.deliveryText || "-", inline: true },
+        { name: "الولاية", value: d.wilayaText || "-", inline: true },
+        { name: "الصور المرفقة", value: d.files.length ? `${d.files.length} صورة` : "بدون", inline: true },
+        { name: "العنوان", value: d.address || "-", inline: false },
+        { name: "الوصف", value: d.desc || "-", inline: false }
+      ],
+      timestamp: new Date().toISOString()
+    }]
+  };
+
+  try {
+    let discordRes;
+    if (d.files.length > 0) {
+      const formData = new FormData();
+      formData.append("payload_json", JSON.stringify(discordBody));
+      d.files.forEach((file, idx) => formData.append(`files[${idx}]`, file, file.name));
+      discordRes = await fetch(DISCORD_WEBHOOK_URL, { method: "POST", body: formData });
+    } else {
+      discordRes = await fetch(DISCORD_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(discordBody)
+      });
+    }
+    if (!discordRes.ok) throw new Error(`Discord HTTP ${discordRes.status}`);
+
+    if (SCRIPT_URL) {
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).catch(err => console.warn("Sheet backup failed:", err));
+    }
+
+    $("orderForm").reset();
+    designFilesInput.value = "";
+    designPreview.innerHTML = "";
+    setColor("ذهبي");
+    update();
+    showStatus("ok", "تم إرسال طلبك والصور إلى Discord بنجاح!");
+  } catch (err) {
+    console.error(err);
+    showStatus("err", "تعذر إرسال الطلب أو الصور، جرّب تقليل حجم الصور أو زر واتساب.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "تأكيد طلب";
+  }
+};
+
+$("waOrderBtn").onclick = () => {
+  const d = getOrderData();
+  if (!d) return;
+
+  const msg = [
+    "طلب جديد - Luxe Bébé",
+    `الاسم المطرز: ${d.baby}`,
+    `لون الخيط: ${d.color}`,
+    `الوصف: ${d.desc}`,
+    `الصور المختارة: ${d.files.length ? d.files.length + " (أرفقها في المحادثة)" : "بدون"}`,
+    `الزبون: ${d.name}`,
+    `الهاتف: ${d.phone}`,
+    `الولاية: ${d.wilayaText}`,
+    `التوصيل: ${d.deliveryText}`,
+    `العنوان: ${d.address}`,
+    `المجموع: ${d.totalPrice} دج`
+  ].join("\n");
+
+  window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+</script>
+</body>
+</html>
 ryText}`,
     total: `${d.totalPrice} دج`
   };
