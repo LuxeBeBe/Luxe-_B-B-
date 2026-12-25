@@ -36,6 +36,8 @@ button:disabled{opacity:.65;cursor:not-allowed}
 .swatches legend{font-weight:700;font-size:14px;margin-bottom:10px}
 .swatches input{appearance:none;width:38px;height:38px;padding:0;border:3px solid #fff;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #D8C7A0;cursor:pointer}
 .swatches input:checked{box-shadow:0 0 0 3px #57182A}
+.preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.preview img{width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #C5A059}
 dialog{margin:auto;border:0;border-radius:12px;padding:10px;width:min(94vw,600px)}
 dialog img{width:100%;max-height:75vh;object-fit:contain}
 </style>
@@ -65,6 +67,9 @@ dialog img{width:100%;max-height:75vh;object-fit:contain}
   <input id="baby" required maxlength="20" placeholder="مثال: محمد، أميرة">
   <label for="desc">وصف التطريز (اختياري)</label>
   <textarea id="desc" rows="2" placeholder="تاج، فراشات، فيونكات..."></textarea>
+  <label for="designFiles">صور التصميم (اختياري - حتى 3 صور)</label>
+  <input id="designFiles" type="file" accept="image/*" multiple>
+  <div id="designPreview" class="preview"></div>
 </section>
 
 <section>
@@ -99,7 +104,7 @@ dialog img{width:100%;max-height:75vh;object-fit:contain}
 <dialog id="box"><img id="boxImg" alt=""><button type="button" onclick="box.close()">إغلاق</button></dialog>
 
 <script>
-const PRICE = 4000, PHONE = "213674435245";
+const PRICE = 4000, PHONE = "213674435245", MAX_FILES = 3;
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDZH8UYzEneYLONI3pibg7bFtK5W6gCrrDMrq1r0IXNSPIZwyo-fRXcp8TJU-pLQu_og/exec";
 const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1585208284778864650/AK8XdNFl-PBGZ_lVn3Fs_qZckSurXIDEghCs420vF7YD13DXP2NkZBaTUYOCPEviLo2i";
 const RATES = {north:{home:600,office:400}, south:{home:950,office:650}, far:{home:1300,office:900}};
@@ -111,6 +116,19 @@ const $ = id => document.getElementById(id);
 function setColor(n){ $("color").value = n; $("colorName").textContent = n; }
 document.querySelectorAll('input[name="thread"]').forEach(r => r.onchange = () => setColor(r.value));
 WILAYAS.forEach((w, i) => $("wilaya").add(new Option(`${i+1} - ${w}`, i+1)));
+
+const designFilesInput = $("designFiles");
+const designPreview = $("designPreview");
+designFilesInput.onchange = () => {
+  designPreview.innerHTML = "";
+  const files = Array.from(designFilesInput.files || []).slice(0, MAX_FILES);
+  files.forEach(file => {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+    img.alt = file.name;
+    designPreview.append(img);
+  });
+};
 
 [["sample1.jpg","أرنوبة وورود","رسمة أرنوبة مع ورود مطرزة وفيونكات ساتان"],
  ["sample2.jpg","علبة إهداء","تقديم في علبة إهداء مع تطريز الاسم وفراشات"],
@@ -160,6 +178,7 @@ function getOrderData() {
   }
   const wilayaText = $("wilaya").selectedOptions[0].text;
   const deliveryText = $("delivery").selectedOptions[0].text;
+  const files = Array.from(designFilesInput.files || []).slice(0, MAX_FILES);
   const totalPrice = PRICE + s;
   return {
     baby: v("baby"),
@@ -170,6 +189,7 @@ function getOrderData() {
     wilayaText,
     deliveryText,
     address: v("address"),
+    files,
     totalPrice
   };
 }
@@ -194,7 +214,96 @@ $("orderForm").onsubmit = async e => {
     phone: d.phone,
     city: d.wilayaText,
     address: d.address,
+    filesCount: d.files.length,
     items: `الاسم المطرز: ${d.baby} | لون الخيط: ${d.color} | الوصف: ${d.desc} | التوصيل: ${d.deliveryText}`,
+    total: `${d.totalPrice} دج`
+  };
+
+  const discordBody = {
+    username: "Luxe Bébé Orders",
+    embeds: [{
+      title: "طلب جديد - Luxe Bébé",
+      color: 0xd4af37,
+      fields: [
+        { name: "الزبون", value: d.name || "-", inline: true },
+        { name: "الهاتف", value: d.phone || "-", inline: true },
+        { name: "المجموع", value: `${d.totalPrice} دج`, inline: true },
+        { name: "الاسم المطرز", value: d.baby || "-", inline: true },
+        { name: "لون الخيط", value: d.color || "-", inline: true },
+        { name: "التوصيل", value: d.deliveryText || "-", inline: true },
+        { name: "الولاية", value: d.wilayaText || "-", inline: true },
+        { name: "الصور المرفقة", value: d.files.length ? `${d.files.length} صورة` : "بدون", inline: true },
+        { name: "العنوان", value: d.address || "-", inline: false },
+        { name: "الوصف", value: d.desc || "-", inline: false }
+      ],
+      timestamp: new Date().toISOString()
+    }]
+  };
+
+  try {
+    let discordRes;
+    if (d.files.length > 0) {
+      const formData = new FormData();
+      formData.append("payload_json", JSON.stringify(discordBody));
+      d.files.forEach((file, idx) => formData.append(`files[${idx}]`, file, file.name));
+      discordRes = await fetch(DISCORD_WEBHOOK_URL, { method: "POST", body: formData });
+    } else {
+      discordRes = await fetch(DISCORD_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(discordBody)
+      });
+    }
+    if (!discordRes.ok) throw new Error(`Discord HTTP ${discordRes.status}`);
+
+    if (SCRIPT_URL) {
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).catch(err => console.warn("Sheet backup failed:", err));
+    }
+
+    $("orderForm").reset();
+    designFilesInput.value = "";
+    designPreview.innerHTML = "";
+    setColor("ذهبي");
+    update();
+    showStatus("ok", "تم إرسال طلبك والصور إلى Discord بنجاح!");
+  } catch (err) {
+    console.error(err);
+    showStatus("err", "تعذر إرسال الطلب أو الصور، جرّب تقليل حجم الصور أو زر واتساب.");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "تأكيد طلب";
+  }
+};
+
+$("waOrderBtn").onclick = () => {
+  const d = getOrderData();
+  if (!d) return;
+
+  const msg = [
+    "طلب جديد - Luxe Bébé",
+    `الاسم المطرز: ${d.baby}`,
+    `لون الخيط: ${d.color}`,
+    `الوصف: ${d.desc}`,
+    `الصور المختارة: ${d.files.length ? d.files.length + " (أرفقها في المحادثة)" : "بدون"}`,
+    `الزبون: ${d.name}`,
+    `الهاتف: ${d.phone}`,
+    `الولاية: ${d.wilayaText}`,
+    `التوصيل: ${d.deliveryText}`,
+    `العنوان: ${d.address}`,
+    `المجموع: ${d.totalPrice} دج`
+  ].join("\n");
+
+  window.open(`https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+</script>
+</body>
+</html>
+ryText}`,
     total: `${d.totalPrice} دج`
   };
 
