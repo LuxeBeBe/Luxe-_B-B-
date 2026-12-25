@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luxe Bébé - طقم رضع مطرز بالاسم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&family=El+Messiri:wght@700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Cairo,sans-serif}
+body{background:#F6F1EA;color:#33201F;line-height:1.6}
+header{text-align:center;background:#3F0F19;color:#E9D7AE;padding:34px 18px 26px;border-bottom:3px double #C5A059}
+.logo,h1,h2{font-family:'El Messiri',serif}
+.logo{font-size:44px}
+.bar{background:#57182A;color:#F6EBD2;text-align:center;padding:10px;font-size:14px}
+main{max-width:720px;margin:auto;padding:15px}
+section{background:#FFFDF9;border:1px solid #C5A059;padding:24px 18px;margin-bottom:18px}
+h1,h2{text-align:center;color:#57182A;font-size:25px;margin-bottom:10px}
+.main-img{display:block;width:100%;max-width:400px;margin:auto;border:1px solid #C5A059;padding:6px;border-radius:120px 120px 6px 6px}
+.price{font-size:28px;font-weight:800;text-align:center;color:#8A6928}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #D8C7A0;border-radius:3px;font-size:16px;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sample{border:1px solid #EAE2CC;border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700}
+.sample img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:120px 120px 6px 6px}
+button{display:block;width:100%;padding:13px;border-radius:3px;border:1.5px solid #C5A059;background:#fff;color:#8A6928;font-weight:800;font-size:15px;margin-top:10px}
+button:disabled{opacity:.6}
+.primary{background:#57182A;color:#F6EBD2}
+.wa{background:#1F6F43;color:#fff;border-color:#1F6F43}
+.sum{border:1px dashed #C5A059;padding:12px;margin-top:14px}
+#status{margin-top:12px;font-weight:700;text-align:center}
+.swatches{border:0;margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.swatches legend{font-weight:700;font-size:14px;margin-bottom:10px}
+.swatches input{appearance:none;width:38px;height:38px;padding:0;border:3px solid #fff;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px #D8C7A0}
+.swatches input:checked{box-shadow:0 0 0 3px #57182A}
+#preview img{width:76px;height:76px;object-fit:cover;margin:8px 0 0 8px;border-radius:8px}
+</style>
+</head>
+<body>
+<header><div class="logo">Luxe Bébé</div><div>أطقم رضع مطرزة حسب الطلب</div></header>
+<div class="bar">🚚 التوصيل لـ 58 ولاية، والدفع عند الاستلام</div>
+<main>
+<form id="orderForm">
+<section>
+  <img class="main-img" src="pack.jpg" alt="طقم رضع قطني">
+  <h1>طقم رضع قطني مطرز بالاسم (5 قطع)</h1>
+  <div class="price">4,000 دج</div>
+  <p>طقم قطني + قبعة + جوارب + قفازات + مريلة، مع تطريز الاسم.</p>
+  <fieldset class="swatches" id="swatches">
+    <legend>لون الخيط: <b id="colorName">ذهبي</b></legend>
+  </fieldset>
+  <label for="baby">الاسم المراد تطريزه *</label>
+  <input id="baby" required maxlength="20">
+  <label for="desc">وصف التطريز (اختياري)</label>
+  <textarea id="desc" rows="2" maxlength="300"></textarea>
+  <label for="files">صور التصميم (اختياري، حتى 3)</label>
+  <input id="files" type="file" accept="image/*" multiple>
+  <div id="preview"></div>
+</section>
+<section>
+  <h2>عينات من أعمالنا</h2>
+  <div class="grid" id="samples"></div>
+</section>
+<section>
+  <h2>معلومات الطلب</h2>
+  <label for="name">الاسم واللقب *</label>
+  <input id="name" required>
+  <label for="phone">رقم الهاتف *</label>
+  <input id="phone" type="tel" required pattern="0[567][0-9]{8}" title="10 أرقام تبدأ بـ 05 أو 06 أو 07">
+  <label for="wilaya">الولاية *</label>
+  <select id="wilaya" required><option value="">اختر ولايتك</option></select>
+  <label for="delivery">نوع التوصيل *</label>
+  <select id="delivery">
+    <option value="home">توصيل للمنزل</option>
+    <option value="office">للمكتب (Stop Desk)</option>
+  </select>
+  <label for="address">البلدية والعنوان، أو اسم المكتب *</label>
+  <input id="address" required>
+  <div class="sum" id="sum"></div>
+  <button type="submit" id="submitBtn" class="primary">تأكيد الطلب</button>
+  <button type="button" id="waBtn" class="wa">إرسال عبر واتساب</button>
+  <div id="status" aria-live="polite"></div>
+</section>
+</form>
+</main>
+<script>
+const PRICE = 4000, PHONE = "213674435245";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwi4ewiQ8QRinJdYcnNGbe2HSX5acfShiK14Vdv2pl71DGGmO3r63JlO-NlRxSGphQr/exec";
+const RATES = {north:{home:600,office:400}, south:{home:950,office:650}, far:{home:1300,office:900}};
+const FAR = [1,11,33,37,50,53,54,56];
+const SOUTH = [3,7,8,17,30,32,39,45,47,49,51,52,55,57,58];
+const WILAYAS = "أدرار,الشلف,الأغواط,أم البواقي,باتنة,بجاية,بسكرة,بشار,البليدة,البويرة,تمنراست,تبسة,تلمسان,تيارت,تيزي وزو,الجزائر,الجلفة,جيجل,سطيف,سعيدة,سكيكدة,سيدي بلعباس,عنابة,قالمة,قسنطينة,المدية,مستغانم,المسيلة,معسكر,ورقلة,وهران,البيض,إليزي,برج بوعريريج,بومرداس,الطارف,تندوف,تيسمسيلت,الوادي,خنشلة,سوق أهراس,تيبازة,ميلة,عين الدفلى,النعامة,عين تموشنت,غرداية,غليزان,تيميمون,برج باجي مختار,أولاد جلال,بني عباس,عين صالح,عين قزام,تقرت,جانت,المغير,المنيعة".split(",");
+const COLORS = {"ذهبي":"#C9A45C","عنابي":"#6E1423","أزرق ملكي":"#1F3A93","أزرق سماوي":"#8EC5E8","وردي":"#E8A0B4","أخضر":"#2F6B4F","بنفسجي":"#6B4C8A"};
+const $ = id => document.getElementById(id);
+const color = () => document.querySelector('input[name="thread"]:checked').value;
+
+Object.entries(COLORS).forEach(([n, c], i) => {
+  $("swatches").insertAdjacentHTML("beforeend",
+    `<input type="radio" name="thread" value="${n}" aria-label="${n}" style="--c:${c}" ${i ? "" : "checked"}>`);
+});
+WILAYAS.forEach((w, i) => $("wilaya").add(new Option(`${i+1} - ${w}`, i+1)));
+
+[["طقم شمس المطوي","تطريز الاسم مع أغصان وفراشات"],
+ ["علبة إهداء","تقديم في علبة إهداء"],
+ ["أرنوبة وورود","رسمة أرنوبة مع ورود وفيونكات"],
+ ["دونتال وفراشات","حواف دونتال مع فراشات"]].forEach(([title, desc], i) => {
+  const d = document.createElement("div");
+  d.className = "sample";
+  d.innerHTML = `<img src="sample${i+1}.jpg" alt="${title}">${title}<button type="button">استخدم هذا الشكل</button>`;
+  d.querySelector("button").onclick = () => {
+    document.querySelector('input[value="عنابي"]').checked = true;
+    $("desc").value = `${title}: ${desc}`;
+    update();
+    $("baby").scrollIntoView({behavior:"smooth", block:"center"});
+  };
+  $("samples").append(d);
+});
+
+function shipping() {
+  const w = Number($("wilaya").value);
+  if (!w) return null;
+  const zone = FAR.includes(w) ? "far" : SOUTH.includes(w) ? "south" : "north";
+  return RATES[zone][$("delivery").value];
+}
+function update() {
+  $("colorName").textContent = color();
+  const s = shipping();
+  $("sum").innerHTML = s === null
+    ? `سعر الطقم: ${PRICE} دج<br>اختر الولاية لحساب التوصيل`
+    : `سعر الطقم: ${PRICE} دج<br>التوصيل: ${s} دج<br><b>المجموع: ${PRICE+s} دج</b>`;
+}
+$("orderForm").addEventListener("change", update);
+window.addEventListener("pageshow", update);
+update();
+
+const picked = () => Array.from($("files").files).slice(0, 3);
+$("files").onchange = () => {
+  $("preview").innerHTML = "";
+  picked().forEach(f => {
+    const img = new Image();
+    img.src = URL.createObjectURL(f);
+    $("preview").append(img);
+  });
+};
+
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = bmp.width * k;
+  c.height = bmp.height * k;
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+}
+
+const order = () => ({
+  baby: $("baby").value.trim(),
+  color: color(),
+  desc: $("desc").value.trim() || "بدون",
+  name: $("name").value.trim(),
+  phone: $("phone").value.trim(),
+  wilaya: $("wilaya").selectedOptions[0].text,
+  delivery: $("delivery").selectedOptions[0].text,
+  address: $("address").value.trim(),
+  total: PRICE + shipping()
+});
+
+$("orderForm").onsubmit = async e => {
+  e.preventDefault();
+  $("submitBtn").disabled = true;
+  $("status").textContent = "جاري إرسال الطلب...";
+  try {
+    const data = order();
+    data.images = await Promise.all(picked().map(shrink));
+    const res = await fetch(SCRIPT_URL, {method:"POST", body: JSON.stringify(data)});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error);
+    e.target.reset();
+    $("preview").innerHTML = "";
+    update();
+    $("status").textContent = "✅ وصلنا طلبك، راح نتصلو بيك للتأكيد";
+  } catch (err) {
+    console.error(err);
+    $("status").textContent = "❌ ما تبعثش الطلب، جرب مرة أخرى أو بالواتساب";
+  }
+  $("submitBtn").disabled = false;
+};
+
+$("waBtn").onclick = () => {
+  if (!$("orderForm").reportValidity()) return;
+  const d = order();
+  const msg = `طلب جديد - Luxe Bébé
+الاسم المطرز: ${d.baby}
+اللون: ${d.color}
+الوصف: ${d.desc}
+الزبون: ${d.name}
+الهاتف: ${d.phone}
+الولاية: ${d.wilaya}
+التوصيل: ${d.delivery}
+العنوان: ${d.address}
+المجموع: ${d.total} دج
+(إذا عندك صور التصميم، أرفقها هنا)`;
+  location.href = `https://wa.me/${PHONE}?text=${encodeURIComponent(msg)}`;
+};
+</script>
+</body>
+</html>
